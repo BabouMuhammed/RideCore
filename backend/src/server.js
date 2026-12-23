@@ -7,6 +7,23 @@ import { readEnvironment } from "./config/env.js";
 import { models } from "./models/index.js";
 import { expireStaleRequests } from "./services/rides.js";
 let server, io;
+let startupStage = "environment validation";
+function safeErrorText(value) {
+  let text = String(value ?? "");
+  text = text.replace(
+    /mongodb(?:\+srv)?:\/\/[^\s"'<>]+/gi,
+    "[redacted MongoDB connection string]",
+  );
+  for (const [name, secret] of Object.entries(process.env)) {
+    if (
+      secret &&
+      secret.length >= 4 &&
+      /SECRET|TOKEN|PASSWORD|URI|API_KEY/i.test(name)
+    )
+      text = text.split(secret).join("[redacted]");
+  }
+  return text;
+}
 async function shutdown(code = 0) {
   const deadline = setTimeout(() => process.exit(1), 10000).unref();
   if (io) await new Promise((resolve) => io.close(resolve));
@@ -17,9 +34,14 @@ async function shutdown(code = 0) {
 }
 try {
   const env = readEnvironment();
+  startupStage = "MongoDB connection";
   await connectDatabase(env.MONGODB_URI);
   // Enforce conflict-prevention indexes before serving requests.
-  await Promise.all(models.map((model) => model.init()));
+  for (const model of models) {
+    startupStage = `database index initialization (${model.modelName})`;
+    await model.init();
+  }
+  startupStage = "HTTP and Socket.IO initialization";
   ({ server, io } = createHttpServer({
     jwtSecret: env.JWT_SECRET,
     corsOrigin: env.CORS_ORIGIN,
@@ -34,7 +56,8 @@ try {
     });
   }, 15000);
   sweep.unref();
-  server.listen(env.PORT);
+  startupStage = "HTTP listener binding";
+  server.listen(env.PORT, "0.0.0.0");
   server.once("listening", () => {
     console.log(`RIDE CORE API running on port ${env.PORT}`);
   });
@@ -53,11 +76,12 @@ try {
   process.on("SIGINT", () => void shutdown());
   process.on("SIGTERM", () => void shutdown());
 } catch (error) {
+  const name = safeErrorText(error?.name || "Error");
+  const message = safeErrorText(error?.message || String(error));
+  const stack = safeErrorText(error?.stack || `${name}: ${message}`);
   console.error(
-    error.message.startsWith("Invalid environment variables:") ||
-      error.message === "MONGODB_URI is required"
-      ? error.message
-      : "API startup failed; check database connectivity and configuration",
+    `API startup failed during ${startupStage}: ${name}: ${message}`,
   );
+  console.error(stack);
   await shutdown(1);
 }
