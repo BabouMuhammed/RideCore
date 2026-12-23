@@ -32,7 +32,7 @@ Driver availability and nearby discovery now enforce photo presence alongside th
 
 ### Frontend
 
-The frontend uses Expo Image Picker for selecting and cropping a photo. The upload uses the app's existing authenticated API fetcher and sends binary data rather than a base64 string. The existing MapLibre implementation and live location transport remain in use. Rider profile images are fetched with the rider's authenticated session and fall back to an initials icon if no image is available.
+The frontend uses Expo Image Picker for selecting and cropping a photo. The upload uses the app's existing authenticated API fetcher and sends binary data rather than a base64 string. The existing MapLibre implementation and live location transport remain in use. Rider profile images are fetched with the rider's authenticated session. On web, the app makes this request with `fetch` and displays the response through a temporary blob URL because React Native Web's `Image` loader does not forward authentication headers. Native image loading continues to send the bearer header directly.
 
 ## Privacy and validation
 
@@ -51,7 +51,7 @@ The backend full suite passed: 18 test files and 318 tests. The frontend full su
 
 ## Deployment and manual acceptance steps
 
-The change was pushed to `master` in commit `d27e9a1`. The Render API health endpoint returned HTTP 200 with its database connected, and the protected driver-photo route is present. The public Vercel app returned HTTP 200 and its served bundle contains the new driver photo UI and rider photo endpoint. An Android development build was submitted to EAS; it must finish and be installed on the phone before the native photo picker can be used there.
+The backend and web feature were pushed to `master`; the Render API health endpoint returned HTTP 200 with its database connected, and the protected driver-photo route is present. The public Vercel app returned HTTP 200 and its served bundle contains the new driver photo UI and rider photo endpoint. A follow-up browser fix fetches the protected photo with the rider's bearer token before showing it. The Android development build finished on EAS and must be installed on the phone before using the native photo picker.
 
 For manual acceptance, use one driver account and one rider account:
 
@@ -64,7 +64,7 @@ For manual acceptance, use one driver account and one rider account:
 
 ## Final readiness verdict
 
-**PARTIALLY READY** — the backend and web app are deployed and the automated checks passed. The Android development build is still in progress, and two-account phone acceptance remains to be performed after installation.
+**PARTIALLY READY** — the backend and web app are deployed, the browser image-loading fix is included, and the Android development build is ready to install. Two-account phone acceptance remains to be performed after installation.
 
 ### Verification record
 
@@ -72,10 +72,11 @@ For manual acceptance, use one driver account and one rider account:
 | --- | --- |
 | Backend complete test suite | PASS — 18 files, 318 tests |
 | Frontend complete test suite | PASS — 28 suites, 258 tests |
+| Frontend photo-focused regression tests | PASS — 7 tests after the browser image-loading fix |
 | Frontend TypeScript check | PASS — `npm run typecheck` |
 | Frontend lint | PASS — `npm run lint` |
 | Web production export | PASS — `npm run export:web` |
 | Render API deployment | PASS — health check connected; protected photo route present |
 | Vercel web deployment | PASS — HTTP 200; served bundle includes photo feature |
-| Android development build | In progress on EAS; build ID `d28483d0-2c23-408c-a647-65b7558c6d3e` |
+| Android development build | PASS — [EAS build](https://expo.dev/accounts/baboumaha/projects/ridecore-rider/builds/d28483d0-2c23-408c-a647-65b7558c6d3e) |
 | Live two-account phone acceptance | Not run; requires deployed build and accounts |
