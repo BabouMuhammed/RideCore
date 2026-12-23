@@ -51,7 +51,7 @@ The backend full suite passed: 18 test files and 318 tests. The frontend full su
 
 ## Deployment and manual acceptance steps
 
-The feature is implemented locally and has not been deployed as part of this change. The backend deployment must run with its normal MongoDB connection. The app must be rebuilt for native platforms to include the Expo Image Picker native module, then installed on the phone. A web build must be exported and deployed through the project's normal process.
+The change was pushed to `master` in commit `d27e9a1`. The Render API health endpoint returned HTTP 200 with its database connected, and the protected driver-photo route is present. The public Vercel app returned HTTP 200 and its served bundle contains the new driver photo UI and rider photo endpoint. An Android development build was submitted to EAS; it must finish and be installed on the phone before the native photo picker can be used there.
 
 For manual acceptance, use one driver account and one rider account:
 
@@ -64,7 +64,7 @@ For manual acceptance, use one driver account and one rider account:
 
 ## Final readiness verdict
 
-**PARTIALLY READY** — the code and automated verification are complete when the recorded checks below pass. Production readiness still requires deployment and the two-account phone acceptance steps above because those depend on the live backend, native app build, and real accounts.
+**PARTIALLY READY** — the backend and web app are deployed and the automated checks passed. The Android development build is still in progress, and two-account phone acceptance remains to be performed after installation.
 
 ### Verification record
 
@@ -75,4 +75,7 @@ For manual acceptance, use one driver account and one rider account:
 | Frontend TypeScript check | PASS — `npm run typecheck` |
 | Frontend lint | PASS — `npm run lint` |
 | Web production export | PASS — `npm run export:web` |
+| Render API deployment | PASS — health check connected; protected photo route present |
+| Vercel web deployment | PASS — HTTP 200; served bundle includes photo feature |
+| Android development build | In progress on EAS; build ID `d28483d0-2c23-408c-a647-65b7558c6d3e` |
 | Live two-account phone acceptance | Not run; requires deployed build and accounts |
