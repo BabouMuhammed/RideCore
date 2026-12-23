@@ -455,7 +455,11 @@ export function BookingHome({
         )}
       </View>
       <TripAlert trip={trip} top={insets.top + 72} />
-      <JourneySheet onHeight={setSheetHeight}>
+      <JourneySheet
+        key={trip && isActive(trip) ? `active-${trip._id}` : 'idle'}
+        onHeight={setSheetHeight}
+        snapPoints={trip && isActive(trip) ? ['20%', '55%', '90%'] : undefined}
+      >
         {state.loading ? (
           <Loading label="Restoring your journey" />
         ) : selecting && !trip ? (

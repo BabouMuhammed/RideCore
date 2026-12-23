@@ -6,17 +6,23 @@ import { colors } from '../../theme/tokens';
 export function JourneySheet({
   children,
   onHeight,
-}: PropsWithChildren<{ onHeight?(height: number): void }>) {
+  snapPoints = ['55%', '90%'],
+  initialIndex = 0,
+}: PropsWithChildren<{
+  onHeight?(height: number): void;
+  snapPoints?: string[];
+  initialIndex?: number;
+}>) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  // The sheet rests at its first snap point (55% of the window).
+  const initialSnap = Number.parseFloat(snapPoints[initialIndex] ?? '55');
   useEffect(() => {
-    onHeight?.(height * 0.55);
-  }, [height, onHeight]);
+    onHeight?.(height * initialSnap / 100);
+  }, [height, initialSnap, onHeight]);
   return (
     <BottomSheet
-      index={0}
-      snapPoints={['55%', '90%']}
+      index={initialIndex}
+      snapPoints={snapPoints}
       enableDynamicSizing={false}
       enablePanDownToClose={false}
       topInset={insets.top + 50}

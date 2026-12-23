@@ -185,8 +185,8 @@ export function DriveScreen() {
           {active ? 'On a ride' : online ? 'Online' : 'Offline'}
         </Text>
       </View>
-      <JourneySheet>
-        <DriverPhotoEditor compact />
+      <JourneySheet snapPoints={active ? ['20%', '55%', '90%'] : undefined}>
+        {!active && <DriverPhotoEditor compact />}
         {state.error && (
           <Text tone="error" accessibilityLiveRegion="polite">
             {state.error}
@@ -203,10 +203,6 @@ export function DriveScreen() {
           />
         ) : active && ride ? (
           <>
-            <Text variant="heading" accessibilityLiveRegion="polite">
-              {driverStatusLabels[ride.status] ?? statusLabels[ride.status]}
-            </Text>
-            <TripProgress status={ride.status} />
             <View style={styles.riderCard}>
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>
@@ -225,6 +221,10 @@ export function DriveScreen() {
                 {money(ride.estimatedFare, ride.currency)}
               </Text>
             </View>
+            <Text variant="heading" accessibilityLiveRegion="polite">
+              {driverStatusLabels[ride.status] ?? statusLabels[ride.status]}
+            </Text>
+            <TripProgress status={ride.status} />
             {demoLeg && (
               <View style={styles.demo}>
                 <Text variant="caption" tone="secondary">
