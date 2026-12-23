@@ -51,6 +51,8 @@ import {
   space,
 } from '../../../theme/tokens';
 import { TripAlert } from '../../notifications/TripAlert';
+import { AuthenticatedPhoto } from '../../journey/AuthenticatedPhoto';
+import { apiUrl } from '../../../services/server-config';
 
 export function BookingHome({
   service,
@@ -248,7 +250,14 @@ export function BookingHome({
           ]
         : []),
       ...(driverPoint && trip && isActive(trip)
-        ? [{ id: 'driver', point: driverPoint, label: 'Driver' }]
+        ? [
+            {
+              id: 'driver',
+              point: driverPoint,
+              label: 'Assigned driver vehicle',
+              kind: 'car' as const,
+            },
+          ]
         : []),
       ...(pin && selecting && !trip && !state.loading && !mapPick
         ? [{ id: 'selected', point: pin, label: 'Selected' }]
@@ -554,20 +563,35 @@ export function BookingHome({
             )}
             {(trip.driverDetails || trip.vehicle) && (
               <View style={styles.driverCard}>
+                {trip.status !== 'in_progress' &&
+                  trip.status !== 'completed' && (
+                    <Text variant="caption" style={styles.eyebrow}>
+                      DRIVER ON THE WAY
+                    </Text>
+                  )}
                 <View style={styles.driverRow}>
-                  <View style={styles.avatar}>
-                    {trip.driverDetails ? (
-                      <Text style={styles.avatarText}>
-                        {trip.driverDetails.firstName.charAt(0).toUpperCase()}
-                      </Text>
-                    ) : (
-                      <Icon name="car" />
-                    )}
-                  </View>
+                  {trip.driverDetails?.photoAvailable ? (
+                    <AuthenticatedPhoto
+                      uri={`${apiUrl()}/rides/${trip._id}/driver-photo`}
+                      size={76}
+                      label={`Photo of ${trip.driverDetails.firstName} ${trip.driverDetails.lastName ?? ''}`.trim()}
+                    />
+                  ) : (
+                    <View style={styles.avatar}>
+                      {trip.driverDetails ? (
+                        <Text style={styles.avatarText}>
+                          {trip.driverDetails.firstName.charAt(0).toUpperCase()}
+                        </Text>
+                      ) : (
+                        <Icon name="car" />
+                      )}
+                    </View>
+                  )}
                   <View style={{ flex: 1, gap: 2 }}>
                     {trip.driverDetails && (
                       <Text variant="label">
-                        {trip.driverDetails.firstName}
+                        {trip.driverDetails.firstName}{' '}
+                        {trip.driverDetails.lastName ?? ''}
                       </Text>
                     )}
                     {trip.driverDetails &&
@@ -586,10 +610,26 @@ export function BookingHome({
                         </Text>
                       ))}
                     {trip.vehicle && (
-                      <Text variant="caption" tone="secondary">
-                        {trip.vehicle.color} {trip.vehicle.make}{' '}
-                        {trip.vehicle.model}
-                      </Text>
+                      <>
+                        <Text
+                          variant="caption"
+                          tone="secondary"
+                          style={styles.vehicleHeading}
+                        >
+                          YOUR PICKUP VEHICLE
+                        </Text>
+                        <Text variant="label">
+                          {trip.vehicle.make} {trip.vehicle.model}
+                        </Text>
+                        <Text variant="caption" tone="secondary">
+                          {trip.vehicle.color}
+                        </Text>
+                        {trip.vehicle.verificationStatus === 'approved' && (
+                          <Text variant="caption" style={styles.verified}>
+                            Vehicle verified
+                          </Text>
+                        )}
+                      </>
                     )}
                   </View>
                   {trip.vehicle && (
@@ -971,6 +1011,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  eyebrow: {
+    fontFamily: fonts.semibold,
+    color: colors.brand,
+    letterSpacing: 1,
+  },
+  vehicleHeading: {
+    marginTop: space.sm,
+    fontFamily: fonts.semibold,
+    letterSpacing: 0.7,
+    color: colors.text,
+  },
+  verified: { color: colors.brand, fontFamily: fonts.semibold },
   avatarText: {
     fontFamily: fonts.semibold,
     fontSize: 18,

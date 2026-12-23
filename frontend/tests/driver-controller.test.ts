@@ -7,6 +7,7 @@ import type { DriverApi } from '../src/services/driver-api';
 import { tripFixture } from './journey-fixtures';
 
 const approved = {
+  photoAvailable: true,
   profile: {
     verificationStatus: 'approved' as const,
     availabilityStatus: 'offline' as const,
@@ -109,7 +110,11 @@ test('during a ride, location goes live over the socket; while waiting, to the b
   });
   await h.controller.refresh();
   await Promise.resolve();
-  expect(h.connect).toHaveBeenCalledWith('token', active._id, expect.anything());
+  expect(h.connect).toHaveBeenCalledWith(
+    'token',
+    active._id,
+    expect.anything(),
+  );
   h.controller.updateLocation([-16.6, 13.45], 'gps');
   expect(h.link.sendLocation).toHaveBeenCalledWith([-16.6, 13.45]);
   expect(h.api.setLocation).not.toHaveBeenCalled();

@@ -7,6 +7,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import request from "supertest";
 import { createApp } from "../src/app.js";
+import { saveDriverPhoto } from "../src/services/driver-photos.js";
 import {
   models,
   User,
@@ -108,6 +109,7 @@ export async function reset() {
         verificationStatus: "approved",
       });
       Object.assign(actors[name], { profile, vehicle });
+      await saveDriverPhoto(user._id, Buffer.from([0xff, 0xd8, 0xff, 0x01]), "image/jpeg");
     }
   }
 }

@@ -142,6 +142,13 @@ describe("public registration through completed ride end-to-end", () => {
     });
     expect(vehicle.status).toBe(200);
     expect(vehicle.body.data.verificationStatus).toBe("pending");
+    const photo = await request(app)
+      .put("/api/drivers/photo")
+      .set("Authorization", `Bearer ${actors.demoDriver.token}`)
+      .set("Content-Type", "image/jpeg")
+      .send(Buffer.from([0xff, 0xd8, 0xff, 0x01]));
+    expect(photo.status).toBe(200);
+    expect(photo.body.data.photoAvailable).toBe(true);
     expect(
       (
         await api("demoDriver", "patch", "/api/drivers/availability", {

@@ -4,10 +4,12 @@ import { getRide } from "./rides.js";
 export async function rideDetail(id, actor) {
   const ride = await getRide(id, actor);
   const [driver, profile, vehicle, rider, myRating] = await Promise.all([
-    ride.driver ? User.findById(ride.driver).select("firstName -_id") : null,
+    ride.driver
+      ? User.findById(ride.driver).select("firstName lastName -_id")
+      : null,
     ride.driver
       ? DriverProfile.findOne({ user: ride.driver }).select(
-          "verificationStatus ratingAverage -_id",
+          "verificationStatus ratingAverage ratingCount +photoFileId -_id",
         )
       : null,
     ride.driver
@@ -28,8 +30,14 @@ export async function rideDetail(id, actor) {
     driverDetails: driver
       ? {
           firstName: driver.firstName,
+          ...(actor.role === "rider" && String(ride.rider) === String(actor._id)
+            ? { lastName: driver.lastName }
+            : {}),
           verificationStatus: profile?.verificationStatus || "unknown",
-          rating: profile?.ratingAverage ?? null,
+          rating: profile?.ratingCount > 0 ? profile.ratingAverage : null,
+          ...(actor.role === "rider" && String(ride.rider) === String(actor._id)
+            ? { photoAvailable: Boolean(profile?.photoFileId) }
+            : {}),
         }
       : null,
     vehicle: vehicle?.toJSON() || null,

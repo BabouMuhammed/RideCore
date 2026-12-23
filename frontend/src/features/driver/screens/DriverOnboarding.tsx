@@ -9,15 +9,23 @@ import { categories, type Category } from '../../../services/journey-api';
 import type { Verification } from '../../../services/driver-api';
 import { colors, fonts, radius, size, space } from '../../../theme/tokens';
 import { useDriver } from '../DriverProvider';
+import { DriverPhotoEditor } from '../DriverPhotoEditor';
 
 const categoryLabels: Record<Category, string> = {
   economy: 'Ride',
   comfort: 'Comfort',
   xl: 'XL',
 };
-const statusCopy: Record<Verification | 'missing', { label: string; tone: string; bg: string }> = {
+const statusCopy: Record<
+  Verification | 'missing',
+  { label: string; tone: string; bg: string }
+> = {
   missing: { label: 'To do', tone: colors.onBrand, bg: colors.brand },
-  pending: { label: 'Waiting for approval', tone: colors.onBrand, bg: colors.neutral },
+  pending: {
+    label: 'Waiting for approval',
+    tone: colors.onBrand,
+    bg: colors.neutral,
+  },
   approved: { label: 'Approved', tone: colors.brand, bg: colors.brandSoft },
   rejected: { label: 'Not approved', tone: colors.error, bg: colors.errorSoft },
   suspended: { label: 'Suspended', tone: colors.error, bg: colors.errorSoft },
@@ -47,7 +55,6 @@ export function DriverOnboarding() {
     vehicleType: (vehicle?.vehicleType ?? 'economy') as Category,
   });
   const [problem, setProblem] = useState<string>();
-
   const licenseStatus: Verification | 'missing' = profile?.licenseNumber
     ? profile.verificationStatus
     : 'missing';
@@ -59,7 +66,12 @@ export function DriverOnboarding() {
   function saveVehicle() {
     const year = Number(car.year),
       seats = Number(car.seats);
-    if (!car.make.trim() || !car.model.trim() || !car.color.trim() || !car.plateNumber.trim())
+    if (
+      !car.make.trim() ||
+      !car.model.trim() ||
+      !car.color.trim() ||
+      !car.plateNumber.trim()
+    )
       return setProblem('Fill in every vehicle detail.');
     if (!Number.isInteger(year) || year < 1980 || year > thisYear + 1)
       return setProblem(`Enter a year between 1980 and ${thisYear + 1}.`);
@@ -93,12 +105,19 @@ export function DriverOnboarding() {
           {state.error}
         </Text>
       )}
+      <DriverPhotoEditor />
       {submitted && (
         <View style={styles.notice}>
           <Text variant="label">
-            {licenseStatus === 'rejected' || vehicleStatus === 'rejected'
-              ? 'Some details were not approved. Update them and save again.'
-              : 'Thanks. Your details are with an admin for approval.'}
+            {!state.account?.photoAvailable &&
+            licenseStatus === 'approved' &&
+            vehicleStatus === 'approved'
+              ? 'Add a profile photo before going online and receiving ride requests.'
+              : licenseStatus === 'rejected' || vehicleStatus === 'rejected'
+                ? 'Some details were not approved. Update them and save again.'
+                : licenseStatus === 'approved' && vehicleStatus === 'approved'
+                  ? 'Your driver profile and vehicle are approved.'
+                  : 'Thanks. Your details are with an admin for approval.'}
           </Text>
           <Button
             label="Check approval status"
@@ -141,38 +160,73 @@ export function DriverOnboarding() {
         </View>
         <View style={styles.row}>
           <View style={styles.half}>
-            <Input label="Make" value={car.make} placeholder="Toyota" editable={!state.busy}
-              onChangeText={(make) => setCar({ ...car, make })} />
+            <Input
+              label="Make"
+              value={car.make}
+              placeholder="Toyota"
+              editable={!state.busy}
+              onChangeText={(make) => setCar({ ...car, make })}
+            />
           </View>
           <View style={styles.half}>
-            <Input label="Model" value={car.model} placeholder="Corolla" editable={!state.busy}
-              onChangeText={(model) => setCar({ ...car, model })} />
+            <Input
+              label="Model"
+              value={car.model}
+              placeholder="Corolla"
+              editable={!state.busy}
+              onChangeText={(model) => setCar({ ...car, model })}
+            />
           </View>
         </View>
         <View style={styles.row}>
           <View style={styles.half}>
-            <Input label="Year" value={car.year} keyboardType="number-pad" maxLength={4}
-              editable={!state.busy} onChangeText={(year) => setCar({ ...car, year })} />
+            <Input
+              label="Year"
+              value={car.year}
+              keyboardType="number-pad"
+              maxLength={4}
+              editable={!state.busy}
+              onChangeText={(year) => setCar({ ...car, year })}
+            />
           </View>
           <View style={styles.half}>
-            <Input label="Colour" value={car.color} placeholder="Silver" editable={!state.busy}
-              onChangeText={(color) => setCar({ ...car, color })} />
+            <Input
+              label="Colour"
+              value={car.color}
+              placeholder="Silver"
+              editable={!state.busy}
+              onChangeText={(color) => setCar({ ...car, color })}
+            />
           </View>
         </View>
         <View style={styles.row}>
           <View style={styles.half}>
-            <Input label="Plate number" value={car.plateNumber} autoCapitalize="characters"
-              autoCorrect={false} editable={!state.busy}
-              onChangeText={(plateNumber) => setCar({ ...car, plateNumber })} />
+            <Input
+              label="Plate number"
+              value={car.plateNumber}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              editable={!state.busy}
+              onChangeText={(plateNumber) => setCar({ ...car, plateNumber })}
+            />
           </View>
           <View style={styles.half}>
-            <Input label="Passenger seats" value={car.seats} keyboardType="number-pad"
-              maxLength={2} editable={!state.busy}
-              onChangeText={(seats) => setCar({ ...car, seats })} />
+            <Input
+              label="Passenger seats"
+              value={car.seats}
+              keyboardType="number-pad"
+              maxLength={2}
+              editable={!state.busy}
+              onChangeText={(seats) => setCar({ ...car, seats })}
+            />
           </View>
         </View>
         <Text variant="label">Ride type</Text>
-        <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="Ride type">
+        <View
+          style={styles.row}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Ride type"
+        >
           {categories.map((category) => {
             const checked = car.vehicleType === category;
             return (
@@ -184,7 +238,10 @@ export function DriverOnboarding() {
                 onPress={() => setCar({ ...car, vehicleType: category })}
                 style={[styles.type, checked && styles.typeOn]}
               >
-                <Text variant="label" style={checked && { fontFamily: fonts.semibold }}>
+                <Text
+                  variant="label"
+                  style={checked && { fontFamily: fonts.semibold }}
+                >
                   {categoryLabels[category]}
                 </Text>
               </Pressable>
@@ -230,7 +287,11 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   typeOn: { borderColor: colors.brand, backgroundColor: colors.brandSoft },
-  badge: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  badge: {
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
   badgeText: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18 },
   notice: {
     gap: space.md,

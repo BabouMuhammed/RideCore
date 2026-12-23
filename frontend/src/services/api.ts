@@ -133,6 +133,8 @@ export function createTransport(
           throw new AppError(
             message === 'Approved driver profile and vehicle required'
               ? 'approval'
+              : message === 'Driver photo required'
+                ? 'photoRequired'
               : 'forbidden',
           );
         if (response.status === 403) throw new AppError('role');

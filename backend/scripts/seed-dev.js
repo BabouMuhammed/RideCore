@@ -1,6 +1,6 @@
-// Development-only: set up a working rider, an approved online driver and an
-// admin through the real API, so the full ride flow can be demonstrated
-// without manual Postman steps. Safe to run repeatedly.
+// Development-only: set up a rider, an approved but offline driver and an
+// admin through the real API. The driver must add a real profile photo in the
+// app before going online; the seed never fabricates an authenticated photo.
 //
 //   npm run dev            (in one terminal)
 //   npm run seed:dev       (in another)
@@ -110,7 +110,9 @@ try {
 
   const health = await call("GET", "/health").catch(() => null);
   if (!health || health.status !== 200)
-    throw new Error(`The API is not reachable at ${api}. Start it with npm run dev.`);
+    throw new Error(
+      `The API is not reachable at ${api}. Start it with npm run dev.`,
+    );
 
   const adminToken = await ensureAdmin(env);
   await ensureUser(accounts.rider);
@@ -159,18 +161,15 @@ try {
     }),
     "Driver location",
   );
-  const online = await call("PATCH", "/drivers/availability", {
-    token: driverToken,
-    body: { availabilityStatus: "online" },
-  });
-  // A driver who is busy on an unfinished ride stays busy; that's fine.
-  if (online.status >= 400 && online.status !== 409) check(online, "Go online");
-
   console.log("RideCore development accounts are ready.\n");
   console.log(`  Rider   ${accounts.rider.email}`);
-  console.log(`  Driver  ${accounts.driver.email}  (approved, online in Serrekunda)`);
+  console.log(
+    `  Driver  ${accounts.driver.email}  (approved; add a real photo in the app before going online)`,
+  );
   console.log(`  Admin   ${accounts.admin.email}`);
-  console.log(`  Password for all three: ${process.env.SEED_PASSWORD ? "your SEED_PASSWORD" : password}`);
+  console.log(
+    `  Password for all three: ${process.env.SEED_PASSWORD ? "your SEED_PASSWORD" : password}`,
+  );
 } catch (error) {
   console.error(`seed:dev stopped: ${error.message}`);
   process.exitCode = 1;

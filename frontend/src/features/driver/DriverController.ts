@@ -211,6 +211,8 @@ export class DriverController {
 
   goOnline = () =>
     this.act(async () => {
+      if (!this.state.account?.photoAvailable)
+        throw new AppError('photoRequired');
       const point = this.state.location;
       if (!point) throw new AppError('location');
       await this.run((t, s) => this.api.setLocation(t, point, s));
@@ -262,6 +264,10 @@ export class DriverController {
     );
   saveVehicle = (input: VehicleInput) =>
     this.act(() => this.run((t, s) => this.api.saveVehicle(t, input, s)));
+  savePhoto = (photo: Blob, contentType: string) =>
+    this.act(() =>
+      this.run((t, s) => this.api.savePhoto(t, photo, contentType, s)),
+    );
 
   /** A new position from GPS, or a point the driver picked on the map. */
   updateLocation = (point: Coordinate, source: LocationSource) => {

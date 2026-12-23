@@ -22,6 +22,7 @@ import { colors, elevation, fonts, radius, space } from '../../../theme/tokens';
 import { useDriver } from '../DriverProvider';
 import { isActiveRide, nextAction } from '../DriverController';
 import { DriverOnboarding } from './DriverOnboarding';
+import { DriverPhotoEditor } from '../DriverPhotoEditor';
 import { RequestCard } from '../components/RequestCard';
 import { RateRider } from '../components/RateRider';
 import { DriverCancel } from '../components/DriverCancel';
@@ -81,7 +82,8 @@ export function DriveScreen() {
   const { account, ride, requests, location } = state;
   const approved =
     account?.profile?.verificationStatus === 'approved' &&
-    account.vehicle?.verificationStatus === 'approved';
+    account.vehicle?.verificationStatus === 'approved' &&
+    account.photoAvailable;
   const online = account?.profile?.availabilityStatus === 'online';
   const active = isActiveRide(ride);
 
@@ -184,6 +186,7 @@ export function DriveScreen() {
         </Text>
       </View>
       <JourneySheet>
+        <DriverPhotoEditor compact />
         {state.error && (
           <Text tone="error" accessibilityLiveRegion="polite">
             {state.error}

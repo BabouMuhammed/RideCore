@@ -1,6 +1,7 @@
 import * as sharing from "../controllers/ride-shares.js";
 import { sharedRideRoutes } from "./shared-rides.js";
 import { Router } from "express";
+import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { authenticate, authorize } from "../middleware/auth.js";
 import { validate, validateId, validateQuery } from "../middleware/validate.js";
@@ -65,6 +66,15 @@ export function apiRoutes(features) {
   );
   drivers.use(authenticate, authorize("driver"));
   drivers.get("/me", c.profile);
+  drivers.get("/me/photo", c.ownDriverPhoto);
+  drivers.put(
+    "/photo",
+    express.raw({
+      type: ["image/jpeg", "image/png", "image/webp"],
+      limit: "5mb",
+    }),
+    c.uploadDriverPhoto,
+  );
   drivers.put("/profile", validate(s.licenseInput), c.updateProfile);
   drivers.put("/vehicle", validate(s.vehicleInput), c.updateVehicle);
   drivers.patch("/location", validate(s.point), c.location);
@@ -76,6 +86,12 @@ export function apiRoutes(features) {
   rides.post("/estimate", validate(s.rideInput), c.estimate);
   rides.post("/", authorize("rider"), validate(s.rideInput), c.createRide);
   rides.get("/me", c.myRides);
+  rides.get(
+    "/:id/driver-photo",
+    validateId,
+    authorize("rider"),
+    c.rideDriverPhoto,
+  );
   rides.use("/:id", validateId);
   rides.get("/:id", c.getRide);
   rides.post(

@@ -4,6 +4,8 @@ const driverSchema = new Schema(
   {
     user: { ...ref("User"), unique: true },
     licenseNumber: { type: String, unique: true, sparse: true },
+    // GridFS identifier is private and only read explicitly by the photo service.
+    photoFileId: { type: Schema.Types.ObjectId, select: false },
     verificationStatus: {
       type: String,
       enum: ["pending", "approved", "rejected", "suspended"],

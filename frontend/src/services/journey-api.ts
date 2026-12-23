@@ -35,14 +35,17 @@ export type Trip = Ride & {
   cancellationReason?: string;
   driverDetails?: {
     firstName: string;
+    lastName?: string;
     rating: number | null;
     verificationStatus: string;
+    photoAvailable?: boolean;
   } | null;
   vehicle?: {
     make: string;
     model: string;
     color: string;
     plateNumber: string;
+    verificationStatus?: string;
   } | null;
   myRating?: { rating: number; comment?: string } | null;
   trackingLocation?: {
@@ -115,12 +118,20 @@ export function trip(value: unknown): Trip {
   if (v.driverDetails != null) {
     const driver = record(v.driverDetails);
     text(driver.firstName);
+    if (driver.lastName !== undefined) text(driver.lastName);
+    if (
+      driver.photoAvailable !== undefined &&
+      typeof driver.photoAvailable !== 'boolean'
+    )
+      throw new AppError('contract');
     if (driver.rating != null) number(driver.rating);
   }
   if (v.vehicle != null) {
     const vehicle = record(v.vehicle);
     for (const field of ['make', 'model', 'color', 'plateNumber'])
       text(vehicle[field]);
+    if (vehicle.verificationStatus !== undefined)
+      text(vehicle.verificationStatus);
   }
   if (v.myRating != null) {
     const rating = number(record(v.myRating).rating);

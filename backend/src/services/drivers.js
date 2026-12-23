@@ -2,9 +2,9 @@ import mongoose from "mongoose";
 import { DriverProfile, Vehicle, Ride, User } from "../models/index.js";
 import { requireThat } from "../utils/errors.js";
 export async function eligibleDriver(userId, session) {
-  const profile = await DriverProfile.findOne({ user: userId }).session(
-    session || null,
-  );
+  const profile = await DriverProfile.findOne({ user: userId })
+    .select("+photoFileId")
+    .session(session || null);
   const vehicle = await Vehicle.findOne({ driver: userId }).session(
     session || null,
   );
@@ -17,6 +17,7 @@ export async function eligibleDriver(userId, session) {
     403,
     "Approved driver profile and vehicle required",
   );
+  requireThat(profile.photoFileId, 403, "Driver photo required");
   return { profile, vehicle };
 }
 export async function updateProfile(user, input) {

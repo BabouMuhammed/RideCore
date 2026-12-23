@@ -60,6 +60,13 @@ const config: ExpoConfig = {
         isAndroidForegroundServiceEnabled: false,
       },
     ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          'RideCore uses your photo library so drivers can add a profile photo for riders to recognise.',
+      },
+    ],
   ],
 };
 

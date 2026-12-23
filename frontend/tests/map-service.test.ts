@@ -1,8 +1,5 @@
-import {
-  createMapService,
-  makeStop,
-  shortAddress,
-} from '../src/services/geo';
+import { createMapService, makeStop, shortAddress } from '../src/services/geo';
+import { cameraKey } from '../src/features/map/MapCanvas.types';
 
 const config = {
   geocoder: 'https://geocoder.example.test',
@@ -121,4 +118,40 @@ test('addresses and pins are validated without silently altering digits or text'
   expect(() => makeStop(' ', [0, 0])).toThrow();
   expect(() => makeStop('a'.repeat(121), [0, 0])).toThrow();
   expect(() => makeStop('Place', [0, 95])).toThrow();
+});
+test('live vehicle marker changes do not recenter the rider map', () => {
+  const common = {
+    center: [-16.68, 13.44] as [number, number],
+    route: [
+      [-16.68, 13.44],
+      [-16.67, 13.45],
+    ] as [number, number][],
+  };
+  expect(
+    cameraKey({
+      ...common,
+      pins: [
+        { id: 'pickup', point: common.center, label: 'Pickup' },
+        {
+          id: 'driver',
+          point: [-16.68, 13.44],
+          label: 'Assigned driver vehicle',
+          kind: 'car',
+        },
+      ],
+    }),
+  ).toBe(
+    cameraKey({
+      ...common,
+      pins: [
+        { id: 'pickup', point: common.center, label: 'Pickup' },
+        {
+          id: 'driver',
+          point: [-16.67, 13.45],
+          label: 'Assigned driver vehicle',
+          kind: 'car',
+        },
+      ],
+    }),
+  );
 });

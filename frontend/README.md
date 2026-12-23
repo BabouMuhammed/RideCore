@@ -102,7 +102,8 @@ npm run dev
 ```
 
 In a second terminal, still in `backend`, create the development accounts once
-(a rider, an approved driver who is online in Serrekunda, and an admin). It goes
+(a rider, an approved driver located in Serrekunda, and an admin). The seeded
+driver stays offline until a real profile photo is uploaded in the app. It goes
 through the real API and is safe to repeat; it refuses to run in production:
 
 ```powershell
@@ -153,6 +154,7 @@ On the day:
 
 1. Connect the laptop and phones to the same Wi-Fi or phone hotspot.
 2. Start the backend (`npm run dev` in `backend`); run `npm run seed:dev` once.
+   Sign in as the driver, upload a real profile photo, then go online.
 3. Allow the API through Windows Firewall (once, in an administrator PowerShell):
    `New-NetFirewallRule -DisplayName "RideCore API" -Direction Inbound -LocalPort 5050 -Protocol TCP -Action Allow`
 4. Find the laptop's address with `ipconfig` (the IPv4 Address, e.g. 192.168.1.20).
@@ -210,4 +212,4 @@ waiting or offer cancellation. History exposes the backend's latest-50 window.
 
 Current dependency advisories remain unresolved; do not use audit fix --force.
 Passing tests/exports does not certify native device behavior.
- The report distinguishes verified implementation from demonstration setup.
+The report distinguishes verified implementation from demonstration setup.

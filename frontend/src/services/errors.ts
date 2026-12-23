@@ -16,6 +16,7 @@ export type ErrorKind =
   | 'contract'
   | 'configuration'
   | 'approval'
+  | 'photoRequired'
   | 'forbidden'
   | 'location'
   | 'taken'
@@ -41,6 +42,7 @@ const messages: Record<ErrorKind, string> = {
   configuration: 'RideCore is unavailable right now. Please try again later.',
   approval:
     'Your driver profile and vehicle need admin approval before you can drive.',
+  photoRequired: 'Add a profile photo before going online or accepting rides.',
   forbidden:
     'You can’t do that on this ride. Refresh to see the latest status.',
   location:

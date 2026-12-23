@@ -1,5 +1,5 @@
 import { createTransport, record, type ApiFetch } from './api';
-import { apiUrl } from './server-config';
+import { acceptableApiUrl, apiUrl } from './server-config';
 import { AppError } from './errors';
 import {
   categories,
@@ -35,6 +35,7 @@ export type DriverVehicle = {
 export type DriverAccount = {
   profile: DriverProfile | null;
   vehicle: DriverVehicle | null;
+  photoAvailable: boolean;
 };
 export type RideRequest = {
   _id: string;
@@ -139,13 +140,18 @@ export function riderName(ride: Trip): string | null {
 
 export function createDriverApi(baseUrl = apiUrl(), fetcher?: ApiFetch) {
   const call = createTransport(baseUrl, fetcher);
+  const fetchRequest = fetcher ?? ((url, options) => fetch(url, options));
   type Signal = AbortSignal | undefined;
   return {
     account: async (token: string, signal?: Signal): Promise<DriverAccount> => {
       const data = record(
         await call('/drivers/me', 'GET', undefined, token, signal),
       );
-      return { profile: profile(data.profile), vehicle: vehicle(data.vehicle) };
+      return {
+        profile: profile(data.profile),
+        vehicle: vehicle(data.vehicle),
+        photoAvailable: data.photoAvailable === true,
+      };
     },
     saveLicense: async (
       token: string,
@@ -157,6 +163,51 @@ export function createDriverApi(baseUrl = apiUrl(), fetcher?: ApiFetch) {
       ),
     saveVehicle: async (token: string, input: VehicleInput, signal?: Signal) =>
       vehicle(await call('/drivers/vehicle', 'PUT', input, token, signal)),
+    savePhoto: async (
+      token: string,
+      photo: Blob,
+      contentType: string,
+      signal?: Signal,
+    ) => {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType))
+        throw new AppError('validation');
+      if (photo.size < 1 || photo.size > 5 * 1024 * 1024)
+        throw new AppError('validation');
+      if (!baseUrl) throw new AppError('configuration');
+      const base = acceptableApiUrl(baseUrl);
+      if (!base) throw new AppError('configuration');
+      const response = await fetchRequest(`${base}/drivers/photo`, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': contentType,
+          Accept: 'application/json',
+        },
+        body: photo,
+        signal,
+      });
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new AppError('contract');
+      }
+      const envelope = record(payload);
+      if (!response.ok) {
+        const message = record(envelope.error ?? {}).message;
+        if (response.status === 401) throw new AppError('unauthenticated');
+        if (response.status === 403) throw new AppError('forbidden');
+        if (response.status === 413 || response.status === 400)
+          throw new AppError('validation');
+        throw new AppError(typeof message === 'string' ? 'server' : 'network');
+      }
+      if (
+        envelope.success !== true ||
+        record(envelope.data).photoAvailable !== true
+      )
+        throw new AppError('contract');
+      return true;
+    },
     setLocation: async (token: string, point: Coordinate, signal?: Signal) => {
       await call(
         '/drivers/location',

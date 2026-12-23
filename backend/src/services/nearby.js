@@ -41,7 +41,11 @@ export async function nearbyDrivers(coordinates, radiusKm, requestType) {
         distanceField: "distanceMeters",
         maxDistance: radius * 1000,
         spherical: true,
-        query: { verificationStatus: "approved", availabilityStatus: "online" },
+        query: {
+          verificationStatus: "approved",
+          availabilityStatus: "online",
+          photoFileId: { $exists: true },
+        },
       },
     },
     {

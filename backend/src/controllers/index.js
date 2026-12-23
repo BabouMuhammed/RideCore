@@ -9,6 +9,11 @@ import { estimateFare } from "../services/pricing.js";
 import { DriverProfile, Vehicle, Ride, Payment } from "../models/index.js";
 import { requireThat } from "../utils/errors.js";
 import * as push from "../services/push.js";
+import {
+  assignedRideDriverPhoto,
+  ownDriverPhoto as readOwnDriverPhoto,
+  saveDriverPhoto,
+} from "../services/driver-photos.js";
 const send = (res, data, status = 200) =>
   res.status(status).json({ success: true, data });
 export const adminOverview = async (req, res) =>
@@ -18,11 +23,46 @@ export const register = async (req, res) =>
 export const login = async (req, res) =>
   send(res, await auth.login(req.input, req.app.locals.jwtSecret));
 export const me = (req, res) => send(res, req.user);
-export const profile = async (req, res) =>
-  send(res, {
-    profile: await DriverProfile.findOne({ user: req.user._id }),
+export const profile = async (req, res) => {
+  const profile = await DriverProfile.findOne({ user: req.user._id }).select(
+    "+photoFileId",
+  );
+  const profileData = profile?.toJSON() || null;
+  if (profileData) delete profileData.photoFileId;
+  return send(res, {
+    profile: profileData,
+    photoAvailable: Boolean(profile?.photoFileId),
     vehicle: await Vehicle.findOne({ driver: req.user._id }),
   });
+};
+export const uploadDriverPhoto = async (req, res) => {
+  requireThat(Buffer.isBuffer(req.body), 400, "Choose a supported image file");
+  send(
+    res,
+    await saveDriverPhoto(req.user._id, req.body, req.get("content-type")),
+  );
+};
+export const ownDriverPhoto = async (req, res) =>
+  sendPhoto(res, await readOwnDriverPhoto(req.user._id));
+export const rideDriverPhoto = async (req, res) =>
+  sendPhoto(res, await assignedRideDriverPhoto(req.params.id, req.user));
+function sendPhoto(res, { file, stream }) {
+  res.set({
+    "Content-Type": file.contentType,
+    "Content-Length": String(file.length),
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+  });
+  stream.on("error", () => {
+    if (!res.headersSent)
+      res
+        .status(404)
+        .json({ success: false, error: { message: "Photo unavailable" } });
+    else res.destroy();
+  });
+  stream.pipe(res);
+}
 export const updateProfile = async (req, res) =>
   send(res, await drivers.updateProfile(req.user, req.input));
 export const updateVehicle = async (req, res) =>

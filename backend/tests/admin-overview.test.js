@@ -161,6 +161,12 @@ describe("administrator overview and human-operated workflow", () => {
       ...vehicleInput,
       plateNumber: "ISOLATED-NEW",
     });
+    const photo = await request(app)
+      .put("/api/drivers/photo")
+      .set("Authorization", `Bearer ${token}`)
+      .set("Content-Type", "image/jpeg")
+      .send(Buffer.from([0xff, 0xd8, 0xff, 0x01]));
+    expect(photo.status).toBe(200);
     const p = profile.body.data._id,
       v = vehicle.body.data._id;
     await driver("patch", "/api/drivers/location", location);
