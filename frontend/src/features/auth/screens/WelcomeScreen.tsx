@@ -9,7 +9,6 @@ import { Headline } from '../../../components/ui/Headline';
 import { Text } from '../../../components/ui/Text';
 import { Button } from '../../../components/ui/Button';
 import { colors, fonts, size, space } from '../../../theme/tokens';
-import { useDemo } from '../../../demo/DemoProvider';
 import { apiUrl, serverSettingAllowed } from '../../../services/server-config';
 
 const car = require('../../../../assets/images/onboarding-car.jpg');
@@ -40,7 +39,6 @@ export function WelcomeScreen({
   navigation,
 }: NativeStackScreenProps<AuthStackParams, 'Welcome'>) {
   const { state } = useSession();
-  const demo = useDemo();
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
       <ScrollView style={styles.flex} contentContainerStyle={styles.scroll} bounces={false}>
@@ -95,17 +93,6 @@ export function WelcomeScreen({
             <Pressable accessibilityRole="button" accessibilityLabel="Admin sign in"
               onPress={() => navigation.navigate('AdminSignIn')} style={styles.link}>
               <Text variant="caption" tone="secondary">Admin sign in</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Try demo"
-              onPress={demo.enter}
-              hitSlop={8}
-              style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
-            >
-              <Text variant="caption" tone="secondary" style={styles.underline}>
-                Try demo
-              </Text>
             </Pressable>
             {serverSettingAllowed && (
               <Pressable

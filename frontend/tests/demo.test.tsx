@@ -7,17 +7,14 @@ import {
 import * as SecureStore from 'expo-secure-store';
 import App from '../App';
 
-test('demo completes a ride offline, records a sample payment and exits without changing real credentials', async () => {
+test('configured demo completes a ride offline and exits without changing real credentials', async () => {
   const originalMode = process.env.EXPO_PUBLIC_DEMO_MODE;
-  process.env.EXPO_PUBLIC_DEMO_MODE = 'false';
+  process.env.EXPO_PUBLIC_DEMO_MODE = 'true';
   const network = jest
     .spyOn(globalThis, 'fetch')
     .mockRejectedValue(new Error('Demo must work offline'));
   try {
     await render(<App />);
-    await fireEvent.press(
-      await screen.findByRole('button', { name: 'Try demo' }),
-    );
     await screen.findByText('Where to?');
     jest.mocked(SecureStore.getItemAsync).mockClear();
     jest.mocked(SecureStore.setItemAsync).mockClear();
@@ -75,9 +72,7 @@ test('demo completes a ride offline, records a sample payment and exits without 
     expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Exit demo' }));
     await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Try demo' }),
-      ).toBeOnTheScreen(),
+      expect(screen.queryByRole('button', { name: 'Try demo' })).toBeNull(),
     );
   } finally {
     network.mockRestore();
