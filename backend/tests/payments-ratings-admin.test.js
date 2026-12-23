@@ -20,6 +20,16 @@ beforeAll(setup);
 beforeEach(reset);
 afterAll(cleanup);
 describe("simulated payments", () => {
+  it("matches the deployed partial unique ride index", () => {
+    const rideIndex = Payment.schema
+      .indexes()
+      .find(([keys]) => keys.ride === 1);
+    expect(rideIndex?.[1]).toMatchObject({
+      unique: true,
+      partialFilterExpression: { activeAttempt: true },
+    });
+    expect(new Payment().activeAttempt).toBe(true);
+  });
   it.each(["cash", "mock_wallet"])(
     "records %s payment from a legitimate completed ride",
     async (method) => {
@@ -31,6 +41,11 @@ describe("simulated payments", () => {
       expect(r.body.data.amount).toBe(ride.finalFare);
       expect(r.body.data.status).toBe("paid");
       expect(r.body.data.transactionReference).toMatch(/^SIM-/);
+      expect(r.body.data.activeAttempt).toBeUndefined();
+      expect(
+        (await Payment.findById(r.body.data._id).select("+activeAttempt"))
+          .activeAttempt,
+      ).toBe(true);
     },
   );
   it("is idempotent under concurrent duplicate payment calls", async () => {

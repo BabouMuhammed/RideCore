@@ -59,6 +59,14 @@ export async function setup() {
     },
   });
   await mongoose.connect(repl.getUri(), { dbName: "ridecore_tests" });
+  // Match the Payment index already present in the deployed database before
+  // Mongoose initializes the model indexes.
+  await mongoose.connection
+    .collection("payments")
+    .createIndex(
+      { ride: 1 },
+      { unique: true, partialFilterExpression: { activeAttempt: true } },
+    );
   await Promise.all(models.map((m) => m.init()));
   hash = await bcrypt.hash(password, 4);
 }
@@ -109,7 +117,11 @@ export async function reset() {
         verificationStatus: "approved",
       });
       Object.assign(actors[name], { profile, vehicle });
-      await saveDriverPhoto(user._id, Buffer.from([0xff, 0xd8, 0xff, 0x01]), "image/jpeg");
+      await saveDriverPhoto(
+        user._id,
+        Buffer.from([0xff, 0xd8, 0xff, 0x01]),
+        "image/jpeg",
+      );
     }
   }
 }
